@@ -35,15 +35,37 @@
 </div></div>
 </main></div>
 <script>
-let leads=[],idx=0,notesSaved="";
+const STORAGE_KEY = "northstar_dialer_data";
+let leads = [], idx = 0, notesSaved = "";
+
+try {
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+  if (saved) {
+    leads = saved.leads || [];
+    idx = saved.idx || 0;
+  }
+} catch (e) {}
+
+function saveData() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({leads, idx}));
+  } catch (e) {
+    console.log("Could not save data");
+  }
+}
 const $=id=>document.getElementById(id);
-function render(){const done=leads.filter(l=>l.result!=="Pending").length; $("total").textContent=leads.length;$("completed").textContent=done;$("remaining").textContent=leads.length-done;$("percent").textContent=leads.length?Math.round(done/leads.length*100)+"%":"0%";$("bar").style.width=leads.length?done/leads.length*100+"%":"0%";$("queueTag").textContent=leads.length+" leads";
+function render()
+ saveData();
+  ();{const done=leads.filter(l=>l.result!=="Pending").length; $("total").textContent=leads.length;$("completed").textContent=done;$("remaining").textContent=leads.length-done;$("percent").textContent=leads.length?Math.round(done/leads.length*100)+"%":"0%";$("bar").style.width=leads.length?done/leads.length*100+"%":"0%";$("queueTag").textContent=leads.length+" leads";
 $("list").innerHTML=leads.length?leads.map((l,i)=>`<div class="lead ${i===idx?'selected':''}" data-i="${i}"><div class="leadrow"><div><div class="leadname">${esc(l.name)}</div><div class="leadphone">${esc(l.phone)}</div></div><span class="tag ${l.result==='Pending'?'pending':'done'}">${esc(l.result)}</span></div></div>`).join(""):'<div class="empty">No leads yet.</div>';
 document.querySelectorAll(".lead").forEach(el=>el.onclick=()=>{saveNotes();idx=+el.dataset.i;render()});
 const l=leads[idx];$("name").textContent=l?l.name:"No lead selected";$("phone").textContent=l?l.phone:"Import leads to get started";$("initials").textContent=l?l.name.split(/\s+/).slice(0,2).map(s=>s[0]).join("").toUpperCase():"—";$("extra").textContent=l?l.notes:"";$("notes").value=l?l.callnotes||"":"";
 $("status").textContent=l?l.result:"Ready";$("call").disabled=!l||l.result==="Do not call";$("call").onclick=()=>{if(l)location.href="tel:"+l.phone};}
 function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function saveNotes(){if(leads[idx])leads[idx].callnotes=$("notes").value}
+function saveNotes(){
+  if(leads[idx]) leads[idx].callnotes=$("notes").value;
+  saveData();
+}
 function advance(direction=1){saveNotes();if(!leads.length)return;let n=idx+direction;if(n<0)n=0;if(n>=leads.length)n=leads.length-1;idx=n;render()}
 $("next").onclick=()=>{saveNotes();let n=leads.findIndex((l,i)=>i>idx&&l.result==="Pending");if(n<0)n=leads.findIndex(l=>l.result==="Pending");if(n>=0){idx=n;$("toast").textContent="";}else $("toast").textContent="No pending leads left.";render()};
 $("prev").onclick=()=>advance(-1);
